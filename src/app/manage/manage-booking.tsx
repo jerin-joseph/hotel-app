@@ -91,6 +91,67 @@ export function ManageBooking() {
           </form>
         )}
 
+        {booking.review && (
+          <section className="mt-6">
+            <h2 className="font-medium">Your review</h2>
+            <p
+              className="mt-1 text-lg"
+              aria-label={`${booking.review.rating} out of 5 stars`}
+            >
+              {"★".repeat(booking.review.rating)}
+              {"☆".repeat(5 - booking.review.rating)}
+            </p>
+            <p className="mt-1 text-sm">{booking.review.comment}</p>
+          </section>
+        )}
+
+        {booking.canReview && (
+          <form action={formAction} className="mt-6 flex flex-col gap-3">
+            <h2 className="font-medium">How was your stay?</h2>
+            <input type="hidden" name="reference" value={booking.reference} />
+
+            <fieldset>
+              <legend className="text-sm">Rating</legend>
+              <div className="mt-1 flex gap-4">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <label key={n} className="flex items-center gap-1 text-sm">
+                    <input
+                      type="radio"
+                      name="rating"
+                      value={n}
+                      required
+                      defaultChecked={state.reviewDraft?.rating === String(n)}
+                    />
+                    {n} ★
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <label className="flex flex-col text-sm">
+              Comment
+              <textarea
+                name="comment"
+                required
+                maxLength={1000}
+                rows={4}
+                defaultValue={state.reviewDraft?.comment}
+                className="mt-1 rounded border p-2"
+              />
+            </label>
+
+            <button
+              type="submit"
+              name="intent"
+              value="review"
+              disabled={pending}
+              className="rounded bg-black px-4 py-2 text-white disabled:opacity-50"
+            >
+              {pending ? "Sending…" : "Submit review"}
+            </button>
+          </form>
+        )}
+
         {booking.canCancel && (
           <form
             action={formAction}

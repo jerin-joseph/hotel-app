@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import {
   canEditDinner,
   canGuestCancel,
+  canReview,
   maskEmail,
   stayNights,
   stayPhase,
@@ -111,9 +112,11 @@ export type GuestBookingView = {
   phase: StayPhase;
   canCancel: boolean;
   dinnerNights: { date: string; dinner: boolean; editable: boolean }[];
+  canReview: boolean;
+  review: { rating: number; comment: string } | null;
 };
 
-const bookingDetails = { room: true, dinners: true } as const;
+const bookingDetails = { room: true, dinners: true, review: true } as const;
 type BookingWithDetails = Prisma.BookingGetPayload<{
   include: typeof bookingDetails;
 }>;
@@ -146,6 +149,10 @@ function toGuestView(
       dinner: dinnerDates.has(date),
       editable: canEditDinner(stay, date, today),
     })),
+    canReview: canReview(stay, today) && booking.review === null,
+    review: booking.review
+      ? { rating: booking.review.rating, comment: booking.review.comment }
+      : null,
   };
 }
 
@@ -248,6 +255,60 @@ export async function updateDinnersAsGuest(
   ]);
 
   const updated = await findBookingForGuest(reference, today);
+  return updated
+    ? { ok: true, booking: updated }
+    : { ok: false, error: NOT_FOUND };
+}
+
+export const reviewSchema = z.object({
+  rating: z.coerce.number().int().min(1, "Please choose a rating.").max(5),
+  comment: z
+    .string()
+    .trim()
+    .min(1, "Please write a short comment.")
+    .max(1000, "Please keep your comment under 1000 characters."),
+});
+
+export async function addReviewAsGuest(
+  rawReference: string,
+  input: unknown,
+  today: string = hotelToday(),
+): Promise<GuestBookingResult> {
+  const parsed = reviewSchema.safeParse(input);
+  if (!parsed.success)
+    return { ok: false, error: parsed.error.issues[0].message };
+
+  const booking = await findBookingForGuest(rawReference, today);
+  if (!booking) return { ok: false, error: NOT_FOUND };
+
+  if (booking.review)
+    return { ok: false, error: "You've already reviewed this stay." };
+  if (booking.status === "CANCELLED") {
+    return { ok: false, error: "Cancelled bookings can't be reviewed." };
+  }
+  if (!booking.canReview) {
+    return {
+      ok: false,
+      error: `You can leave a review from ${booking.checkOut}, when your stay ends.`,
+    };
+  }
+
+  try {
+    await prisma.review.create({
+      data: {
+        rating: parsed.data.rating,
+        comment: parsed.data.comment,
+        booking: { connect: { reference: booking.reference } },
+      },
+    });
+  } catch (error) {
+    if (isDuplicateReference(error)) {
+      return { ok: false, error: "You've already reviewed this stay." };
+    }
+    throw error;
+  }
+
+  const updated = await findBookingForGuest(booking.reference, today);
   return updated
     ? { ok: true, booking: updated }
     : { ok: false, error: NOT_FOUND };

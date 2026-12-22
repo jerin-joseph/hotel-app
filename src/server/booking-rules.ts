@@ -49,3 +49,12 @@ export function canEditDinner(
     date < booking.checkOut
   );
 }
+
+export function canReview(
+  booking: Stay & { status: BookingStatus },
+  today: string,
+): boolean {
+  return (
+    booking.status === "CONFIRMED" && stayPhase(booking, today) === "completed"
+  );
+}

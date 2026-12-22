@@ -5,6 +5,7 @@ import {
   stayPhase,
   stayNights,
   canEditDinner,
+  canReview,
 } from "./booking-rules";
 
 const stay = { checkIn: "2027-01-10", checkOut: "2027-01-12" };
@@ -94,5 +95,31 @@ describe("canEditDinner", () => {
         "2027-01-01",
       ),
     ).toBe(false);
+  });
+});
+
+describe("canReview", () => {
+  const booking = {
+    checkIn: "2027-01-10",
+    checkOut: "2027-01-12",
+    status: "CONFIRMED" as const,
+  };
+
+  it("is not allowed during the stay", () => {
+    expect(canReview(booking, "2027-01-11")).toBe(false);
+  });
+
+  it("opens on check-out day", () => {
+    expect(canReview(booking, "2027-01-12")).toBe(true);
+  });
+
+  it("stays open after check-out", () => {
+    expect(canReview(booking, "2027-03-01")).toBe(true);
+  });
+
+  it("is not allowed for a cancelled booking", () => {
+    expect(canReview({ ...booking, status: "CANCELLED" }, "2027-01-12")).toBe(
+      false,
+    );
   });
 });
