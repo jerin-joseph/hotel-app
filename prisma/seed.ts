@@ -26,12 +26,12 @@ const rooms = [
 
 const admins = [
   {
-    email: "admin@myhotel.com",
+    email: "admin@myhotel.test",
     name: "System Admin",
     password: "admin@123",
   },
   {
-    email: "reception@myhotel.com",
+    email: "reception@myhotel.test",
     name: "Reception",
     password: "reception@123",
   },

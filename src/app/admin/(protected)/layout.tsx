@@ -9,8 +9,8 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen">
-      <header className="flex items-center justify-between border-b px-8 py-4">
+    <div className="min-h-screen bg-gray-50">
+      <header className="flex items-center justify-between border-b bg-white px-8 py-4">
         <nav className="flex items-center gap-6 text-sm">
           <Link href="/admin" className="font-semibold">
             Hotel admin

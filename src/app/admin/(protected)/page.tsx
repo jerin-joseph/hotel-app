@@ -16,9 +16,9 @@ const gridColumns = {
 };
 
 function dayShade(day: string, today: string): string {
-  if (day === today) return "bg-yellow-50";
+  if (day === today) return "bg-blue-50";
   if (isWeekend(day)) return "bg-gray-50";
-  return "";
+  return "bg-white";
 }
 
 export default function AdminOverviewPage({
@@ -50,21 +50,24 @@ async function OverviewGrid({
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Overview</h1>
-        <nav className="flex gap-2 text-sm">
+        <nav className="inline-flex overflow-hidden rounded-lg border bg-white text-sm shadow-sm">
           <Link
             href={`/admin?start=${addDays(start, -7)}`}
-            className="rounded border px-3 py-1"
+            className="px-3 py-1.5 hover:bg-gray-50"
           >
-            ← Previous week
+            ← Previous
           </Link>
-          <Link href="/admin" className="rounded border px-3 py-1">
+          <Link
+            href="/admin"
+            className="border-x px-3 py-1.5 font-medium hover:bg-gray-50"
+          >
             Today
           </Link>
           <Link
             href={`/admin?start=${addDays(start, 7)}`}
-            className="rounded border px-3 py-1"
+            className="px-3 py-1.5 hover:bg-gray-50"
           >
-            Next week →
+            Next →
           </Link>
         </nav>
         <form action="/admin/lookup" className="flex gap-2 text-sm">
@@ -73,25 +76,29 @@ async function OverviewGrid({
             placeholder="Booking reference"
             required
             autoComplete="off"
-            className="rounded border p-1 font-mono uppercase"
+            className="w-44 rounded-lg border bg-white px-3 py-1.5 font-mono uppercase shadow-sm placeholder:font-sans placeholder:normal-case"
           />
           <button
             type="submit"
-            className="rounded bg-black px-3 py-1 text-white"
+            className="rounded-lg bg-gray-900 px-3 py-1.5 text-white shadow-sm hover:bg-gray-700"
           >
             Find
           </button>
         </form>
       </div>
 
-      <div className="mt-6 overflow-x-auto">
+      <div className="mt-6 overflow-x-auto rounded-xl border bg-white shadow-sm">
         <div className="min-w-max">
-          <div className="grid" style={gridColumns}>
-            <div />
+          <div className="grid border-b" style={gridColumns}>
+            <div className="sticky left-0 z-20 bg-white" />
             {overview.days.map((day) => (
               <div
                 key={day}
-                className={`border-b p-2 text-center text-xs ${dayShade(day, today)} ${day === today ? "font-semibold" : ""}`}
+                className={`border-l px-2 py-3 text-center text-xs ${dayShade(day, today)} ${
+                  day === today
+                    ? "font-semibold text-blue-700"
+                    : "text-gray-500"
+                }`}
               >
                 {formatShortDay(day)}
               </div>
@@ -99,9 +106,13 @@ async function OverviewGrid({
           </div>
 
           {overview.rows.map((row) => (
-            <div key={row.roomId} className="grid border-b" style={gridColumns}>
+            <div
+              key={row.roomId}
+              className="grid border-b last:border-b-0"
+              style={gridColumns}
+            >
               <div
-                className="sticky left-0 z-20 bg-white p-3 text-sm font-medium"
+                className="sticky left-0 z-20 flex items-center bg-white px-4 text-sm font-medium text-gray-900"
                 style={{ gridRow: 1, gridColumn: 1 }}
               >
                 {row.roomName}
@@ -110,7 +121,7 @@ async function OverviewGrid({
               {overview.days.map((day, index) => (
                 <div
                   key={day}
-                  className={`h-14 border-l ${dayShade(day, today)}`}
+                  className={`h-16 border-l ${dayShade(day, today)}`}
                   style={{ gridRow: 1, gridColumn: index + 2 }}
                 />
               ))}
@@ -124,12 +135,13 @@ async function OverviewGrid({
                     gridRow: 1,
                     gridColumn: `${bar.column + 1} / span ${bar.span}`,
                   }}
-                  className={`z-10 m-1 flex items-center truncate bg-blue-600 px-2 text-xs text-white hover:bg-blue-700
-                    ${bar.startsBefore ? "rounded-l-none" : "rounded-l-md"}
-                    ${bar.endsAfter ? "rounded-r-none" : "rounded-r-md"}`}
+                  className={`z-10 my-2 flex items-center gap-1 truncate border border-blue-200 border-l-4 border-l-blue-600 bg-blue-100 px-2 text-xs font-medium text-blue-900 transition hover:bg-blue-200
+              ${bar.startsBefore ? "ml-0 rounded-l-none border-l-blue-300" : "ml-1 rounded-l-md"}
+              ${bar.endsAfter ? "mr-0 rounded-r-none" : "mr-1 rounded-r-md"}`}
                 >
-                  {bar.guestName} · {bar.guests}
-                  {bar.hasDinner && " 🍽"}
+                  <span className="truncate">{bar.guestName}</span>
+                  <span className="text-blue-700">· {bar.guests}</span>
+                  {bar.hasDinner && <span aria-label="has dinner">🍽</span>}
                 </Link>
               ))}
             </div>
