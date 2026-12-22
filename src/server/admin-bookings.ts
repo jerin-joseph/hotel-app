@@ -16,6 +16,7 @@ import {
   toDbDate,
 } from "./stay-dates";
 import { groupDinners, type DinnerDay } from "./dinner-schedule";
+import type { ReviewFilters } from "./review-filters";
 
 export const OVERVIEW_DAYS = 14;
 
@@ -225,4 +226,65 @@ export async function getDinnerSchedule(
   }));
 
   return groupDinners(dates, dinners, today);
+}
+
+// ---------- Reviews ----------
+
+const REVIEW_PAGE_SIZE = 20;
+
+const reviewOrder = {
+  latest: [{ createdAt: "desc" }],
+  best: [{ rating: "desc" }, { createdAt: "desc" }],
+  worst: [{ rating: "asc" }, { createdAt: "desc" }],
+} as const;
+
+export type AdminReview = {
+  id: number;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  bookingId: number;
+  guestName: string;
+  roomName: string;
+  checkIn: string;
+  checkOut: string;
+};
+
+export async function listReviews(filters: ReviewFilters): Promise<{
+  reviews: AdminReview[];
+  count: number;
+  average: number | null;
+}> {
+  const where = {
+    createdAt: {
+      ...(filters.from && { gte: toDbDate(filters.from) }),
+      ...(filters.to && { lt: toDbDate(addDays(filters.to, 1)) }),
+    },
+  };
+
+  const [rows, stats] = await Promise.all([
+    prisma.review.findMany({
+      where,
+      orderBy: [...reviewOrder[filters.sort]],
+      take: REVIEW_PAGE_SIZE,
+      include: { booking: { include: { room: true } } },
+    }),
+    prisma.review.aggregate({ where, _avg: { rating: true }, _count: true }),
+  ]);
+
+  return {
+    count: stats._count,
+    average: stats._avg.rating,
+    reviews: rows.map((review) => ({
+      id: review.id,
+      rating: review.rating,
+      comment: review.comment,
+      createdAt: review.createdAt.toISOString().slice(0, 10),
+      bookingId: review.bookingId,
+      guestName: review.booking.guestName,
+      roomName: review.booking.room.name,
+      checkIn: fromDbDate(review.booking.checkIn),
+      checkOut: fromDbDate(review.booking.checkOut),
+    })),
+  };
 }
