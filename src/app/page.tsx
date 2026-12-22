@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { findAvailableRooms } from "@/server/availability";
 import { hotelToday, validateStay } from "@/server/stay-dates";
+import Link from "next/link";
 
 type SearchParams = { checkIn?: string; checkOut?: string };
 
@@ -102,6 +103,12 @@ async function Results({
           <li key={room.id} className="rounded-lg border p-4">
             <h3 className="font-medium">{room.name}</h3>
             <p className="mt-2 text-sm text-gray-600">{room.description}</p>
+            <Link
+              href={`/book?${new URLSearchParams({ roomId: String(room.id), checkIn, checkOut })}`}
+              className="mt-4 inline-block rounded bg-black px-3 py-2 text-sm text-white"
+            >
+              Book this room
+            </Link>
           </li>
         ))}
       </ul>
