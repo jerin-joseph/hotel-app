@@ -12,6 +12,23 @@ model Room {
   name        String @unique
   description String
   capacity    Int    @default(2)
+  bookings    Booking[]
 
   @@map("rooms")
+}
+
+model Booking {
+  id         Int      @id @default(autoincrement())
+  reference  String   @unique
+  roomId     Int      @map("room_id")
+  room       Room     @relation(fields: [roomId], references: [id])
+  checkIn    DateTime @map("check_in") @db.Date
+  checkOut   DateTime @map("check_out") @db.Date
+  guests     Int
+  guestName  String   @map("guest_name")
+  guestEmail String   @map("guest_email")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([roomId, checkIn])
+  @@map("bookings")
 }
