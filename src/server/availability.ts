@@ -6,6 +6,7 @@ export function findAvailableRooms({ checkIn, checkOut }: StayDates) {
     where: {
       bookings: {
         none: {
+          status: "CONFIRMED",
           checkIn: { lt: toDbDate(checkOut) },
           checkOut: { gt: toDbDate(checkIn) },
         },

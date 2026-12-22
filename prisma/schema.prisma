@@ -27,8 +27,21 @@ model Booking {
   guests     Int
   guestName  String   @map("guest_name")
   guestEmail String   @map("guest_email")
+  status      BookingStatus @default(CONFIRMED)
+  cancelledAt DateTime?     @map("cancelled_at")
+  cancelledBy CancelledBy?  @map("cancelled_by")
   createdAt  DateTime @default(now()) @map("created_at")
 
   @@index([roomId, checkIn])
   @@map("bookings")
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+enum CancelledBy {
+  GUEST
+  ADMIN
 }
