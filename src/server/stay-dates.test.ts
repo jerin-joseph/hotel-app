@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hotelToday, validateStay } from "./stay-dates";
+import { hotelToday, validateStay, addDays } from "./stay-dates";
 
 const today = "2026-12-22";
 
@@ -57,5 +57,15 @@ describe("hotelToday", () => {
   it("uses London time, not UTC", () => {
     // 23:30 UTC on 30 June is 00:30 on 1 July in London (summer time)
     expect(hotelToday(new Date("2026-06-30T23:30:00Z"))).toBe("2026-07-01");
+  });
+});
+
+describe("addDays", () => {
+  it("moves forward across a month and year end", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+  });
+
+  it("handles leap years", () => {
+    expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
   });
 });

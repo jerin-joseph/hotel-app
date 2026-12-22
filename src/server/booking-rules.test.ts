@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { canGuestCancel, maskEmail, stayPhase } from "./booking-rules";
+import {
+  canGuestCancel,
+  maskEmail,
+  stayPhase,
+  stayNights,
+  canEditDinner,
+} from "./booking-rules";
 
 const stay = { checkIn: "2027-01-10", checkOut: "2027-01-12" };
 
@@ -47,5 +53,46 @@ describe("maskEmail", () => {
 
   it("hides everything if the value is not an email", () => {
     expect(maskEmail("not-an-email")).toBe("***");
+  });
+});
+describe("stayNights", () => {
+  it("lists every night from check-in up to, but not including, check-out", () => {
+    expect(
+      stayNights({ checkIn: "2027-01-10", checkOut: "2027-01-13" }),
+    ).toEqual(["2027-01-10", "2027-01-11", "2027-01-12"]);
+  });
+});
+
+describe("canEditDinner", () => {
+  const booking = {
+    checkIn: "2027-01-10",
+    checkOut: "2027-01-13",
+    status: "CONFIRMED" as const,
+  };
+
+  it("allows changing a future night of the stay", () => {
+    expect(canEditDinner(booking, "2027-01-11", "2027-01-10")).toBe(true);
+  });
+
+  it("locks tonight's dinner", () => {
+    expect(canEditDinner(booking, "2027-01-10", "2027-01-10")).toBe(false);
+  });
+
+  it("does not allow dinner on check-out day", () => {
+    expect(canEditDinner(booking, "2027-01-13", "2027-01-01")).toBe(false);
+  });
+
+  it("does not allow dates outside the stay", () => {
+    expect(canEditDinner(booking, "2027-01-09", "2027-01-01")).toBe(false);
+  });
+
+  it("does not allow changes to a cancelled booking", () => {
+    expect(
+      canEditDinner(
+        { ...booking, status: "CANCELLED" },
+        "2027-01-11",
+        "2027-01-01",
+      ),
+    ).toBe(false);
   });
 });
