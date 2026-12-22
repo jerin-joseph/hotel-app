@@ -30,6 +30,7 @@ model Booking {
   status      BookingStatus @default(CONFIRMED)
   cancelledAt DateTime?     @map("cancelled_at")
   cancelledBy CancelledBy?  @map("cancelled_by")
+  dinners     BookingDinner[]
   createdAt  DateTime @default(now()) @map("created_at")
 
   @@index([roomId, checkIn])
@@ -44,4 +45,14 @@ enum BookingStatus {
 enum CancelledBy {
   GUEST
   ADMIN
+}
+
+model BookingDinner {
+  bookingId Int      @map("booking_id")
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+
+  @@id([bookingId, date])
+  @@index([date])
+  @@map("booking_dinners")
 }
