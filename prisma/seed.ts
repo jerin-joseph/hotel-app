@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import bcrypt from "bcryptjs";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
@@ -23,6 +24,19 @@ const rooms = [
   },
 ];
 
+const admins = [
+  {
+    email: "manager@hotel.test",
+    name: "Hotel Manager",
+    password: "manager-password",
+  },
+  {
+    email: "reception@hotel.test",
+    name: "Reception",
+    password: "reception-password",
+  },
+];
+
 async function main() {
   for (const room of rooms) {
     await prisma.room.upsert({
@@ -32,6 +46,15 @@ async function main() {
     });
   }
   console.log(`Seeded ${rooms.length} rooms`);
+  for (const admin of admins) {
+    const passwordHash = await bcrypt.hash(admin.password, 12);
+    await prisma.adminUser.upsert({
+      where: { email: admin.email },
+      update: { name: admin.name, passwordHash },
+      create: { email: admin.email, name: admin.name, passwordHash },
+    });
+  }
+  console.log(`Seeded ${admins.length} admin accounts`);
 }
 
 main()
