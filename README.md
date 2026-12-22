@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hotel Booking App
 
-## Getting Started
+A booking site for a small hotel with three rooms. Guests can book, manage and review their stay, and staff use an admin area to see bookings, dinners and reviews.
 
-First, run the development server:
+Built with Next.js, TypeScript, Prisma, PostgreSQL and Tailwind CSS.
+
+## Getting started
+
+You need **Node 22** and **Docker**.
 
 ```bash
+npm install
+cp .env.example .env
+npm run setup     # starts Postgres, runs migrations, adds demo data
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Running `npm run setup` again resets the demo bookings. Their dates are relative to today, so the demo always looks current.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To run the type checks and tests: `npm run check`.
 
-## Learn More
+## Trying it out
 
-To learn more about Next.js, take a look at the following resources:
+**Guests**
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `/` to search and book
+- `/manage` to view, cancel or choose dinners
+- `/review` to leave a review
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Demo booking references:
 
-## Deploy on Vercel
+| Reference   | Try                                                  |
+| ----------- | ---------------------------------------------------- |
+| `STAY-NEXT` | An upcoming stay you can cancel                      |
+| `STAY-HERE` | A stay in progress, where tonight's dinner is locked |
+| `PAST-REVW` | A finished stay you can review                       |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Staff**: go to `/admin`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Email                    | Password        |
+| ------------------------ | --------------- |
+| `admin@myhotel.test`     | `admin@123`     |
+| `reception@myhotel.test` | `reception@123` |
+
+These are demo accounts created by the seed, not real credentials.
+
+## How it's built
+
+- **One Next.js app** for the public site, admin area and backend, so setup stays simple.
+- **Business rules live in `src/server`** as plain TypeScript with no Next.js code. Pages and server actions just call them, and every rule has unit tests.
+- **Prisma** for queries, migrations and seeding, with a few hand-written SQL migrations for rules Prisma can't express.
+- **Zod** validates every form on the server, and database constraints back it up.
+- **Tailwind CSS** for styling, with a few shared styles to keep it consistent.
+
+## Business rules
+
+The brief left some rules open, so here's what I chose.
+
+- **Stays are counted in nights.** Check-out day isn't a night, so one guest can leave and another arrive the same day.
+- **No past dates**, at most 30 nights, and bookable up to a year ahead. "Today" is in UK time.
+- **No double bookings.** The database refuses overlapping bookings for the same room, even if two people book at the same moment.
+- **Booking references** are 8 random characters, without look-alikes like 0/O or 1/I.
+- **Guests can cancel** up to the day before check-in. Staff can cancel until the stay ends.
+- **Dinner is chosen per night.** It counts for everyone on the booking, and tonight's choice is locked so the kitchen has a fixed number.
+- **Reviews** open on check-out day, once per booking.
+- **Cancelled bookings** are kept, with who cancelled and when, and the room is freed straight away.
+
+## Security and privacy
+
+- Booking references can't be guessed, and internal IDs are never shown publicly.
+- The manage page hides most of the guest's email, and only sends the browser what it displays.
+- Staff passwords are hashed with bcrypt. Sessions use an `httpOnly` cookie, and only a hash of the session token is stored.
+- Every admin page and action checks the login, not just the layout.
+
+## What I'd do next
+
+- Prices and payments
+- Confirmation emails
+- Rate limiting on reference lookups and login
+- Integration and end-to-end tests
+- Pagination for reviews, and dark mode
