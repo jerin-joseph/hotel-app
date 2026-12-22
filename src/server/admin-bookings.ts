@@ -15,6 +15,7 @@ import {
   isValidDate,
   toDbDate,
 } from "./stay-dates";
+import { groupDinners, type DinnerDay } from "./dinner-schedule";
 
 export const OVERVIEW_DAYS = 14;
 
@@ -197,4 +198,31 @@ export async function cancelBookingAsAdmin(
     },
   });
   return { ok: true };
+}
+
+// ---------- Dinner schedule ----------
+
+export async function getDinnerSchedule(
+  today: string = hotelToday(),
+): Promise<DinnerDay[]> {
+  const dates = [today, addDays(today, 1)];
+
+  const rows = await prisma.bookingDinner.findMany({
+    where: {
+      date: { in: dates.map(toDbDate) },
+      booking: { status: "CONFIRMED" },
+    },
+    include: { booking: { include: { room: true } } },
+    orderBy: { booking: { roomId: "asc" } },
+  });
+
+  const dinners = rows.map((row) => ({
+    date: fromDbDate(row.date),
+    bookingId: row.bookingId,
+    roomName: row.booking.room.name,
+    guestName: row.booking.guestName,
+    guests: row.booking.guests,
+  }));
+
+  return groupDinners(dates, dinners, today);
 }

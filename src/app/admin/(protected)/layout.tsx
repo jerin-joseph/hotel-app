@@ -11,9 +11,14 @@ export default function AdminLayout({
   return (
     <div className="min-h-screen">
       <header className="flex items-center justify-between border-b px-8 py-4">
-        <Link href="/admin" className="font-semibold">
-          Hotel admin
-        </Link>
+        <nav className="flex items-center gap-6 text-sm">
+          <Link href="/admin" className="font-semibold">
+            Hotel admin
+          </Link>
+          <Link href="/admin">Overview</Link>
+          <Link href="/admin/dinners">Dinners</Link>
+          <Link href="/admin/reviews">Reviews</Link>
+        </nav>
         <Suspense fallback={null}>
           <AdminMenu />
         </Suspense>
