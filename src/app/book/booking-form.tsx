@@ -29,6 +29,9 @@ export function BookingForm({ roomId, checkIn, checkOut, capacity }: Props) {
         <p className="mt-4 text-sm text-gray-600">
           Keep it safe. You&apos;ll need it to manage your booking or leave a
           review.
+          <a href="/manage" className="mt-4 inline-block text-sm underline">
+            Manage your booking
+          </a>
         </p>
       </div>
     );

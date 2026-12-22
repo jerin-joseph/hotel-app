@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getRoom } from "@/server/rooms";
 import { hotelToday, validateStay } from "@/server/stay-dates";
 import { BookingForm } from "./booking-form";
+import { connection } from "next/server";
 
 type SearchParams = { roomId?: string; checkIn?: string; checkOut?: string };
 
@@ -28,6 +29,7 @@ async function BookingDetails({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  await connection();
   const { roomId = "", checkIn = "", checkOut = "" } = await searchParams;
   const stay = validateStay({ checkIn, checkOut }, hotelToday());
   const room = await getRoom(Number(roomId));

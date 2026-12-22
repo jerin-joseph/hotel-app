@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { findAvailableRooms } from "@/server/availability";
 import { hotelToday, validateStay } from "@/server/stay-dates";
 import Link from "next/link";
+import { connection } from "next/server";
 
 type SearchParams = { checkIn?: string; checkOut?: string };
 
@@ -25,6 +26,7 @@ async function Search({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  await connection();
   const { checkIn = "", checkOut = "" } = await searchParams;
   const today = hotelToday();
 
