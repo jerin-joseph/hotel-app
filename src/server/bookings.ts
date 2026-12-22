@@ -2,8 +2,10 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import {
+  canEditDinner,
   canGuestCancel,
   maskEmail,
+  stayNights,
   stayPhase,
   type StayPhase,
 } from "./booking-rules";
@@ -108,16 +110,25 @@ export type GuestBookingView = {
   status: "CONFIRMED" | "CANCELLED";
   phase: StayPhase;
   canCancel: boolean;
+  dinnerNights: { date: string; dinner: boolean; editable: boolean }[];
 };
 
-type BookingWithRoom = Prisma.BookingGetPayload<{ include: { room: true } }>;
+const bookingDetails = { room: true, dinners: true } as const;
+type BookingWithDetails = Prisma.BookingGetPayload<{
+  include: typeof bookingDetails;
+}>;
 
 function toGuestView(
-  booking: BookingWithRoom,
+  booking: BookingWithDetails,
   today: string,
 ): GuestBookingView {
   const checkIn = fromDbDate(booking.checkIn);
   const checkOut = fromDbDate(booking.checkOut);
+  const dinnerDates = new Set(
+    booking.dinners.map((dinner) => fromDbDate(dinner.date)),
+  );
+  const stay = { checkIn, checkOut, status: booking.status };
+
   return {
     reference: booking.reference,
     roomName: booking.room.name,
@@ -129,10 +140,12 @@ function toGuestView(
     maskedEmail: maskEmail(booking.guestEmail),
     status: booking.status,
     phase: stayPhase({ checkIn, checkOut }, today),
-    canCancel: canGuestCancel(
-      { checkIn, checkOut, status: booking.status },
-      today,
-    ),
+    canCancel: canGuestCancel(stay, today),
+    dinnerNights: stayNights(stay).map((date) => ({
+      date,
+      dinner: dinnerDates.has(date),
+      editable: canEditDinner(stay, date, today),
+    })),
   };
 }
 
@@ -145,12 +158,12 @@ export async function findBookingForGuest(
 
   const booking = await prisma.booking.findUnique({
     where: { reference },
-    include: { room: true },
+    include: bookingDetails,
   });
   return booking ? toGuestView(booking, today) : null;
 }
 
-export type CancelResult =
+export type GuestBookingResult =
   | { ok: true; booking: GuestBookingView }
   | { ok: false; error: string };
 
@@ -159,7 +172,7 @@ const NOT_FOUND = "We couldn't find a booking with that reference.";
 export async function cancelBookingAsGuest(
   rawReference: string,
   today: string = hotelToday(),
-): Promise<CancelResult> {
+): Promise<GuestBookingResult> {
   const booking = await findBookingForGuest(rawReference, today);
   if (!booking) return { ok: false, error: NOT_FOUND };
 
@@ -187,6 +200,54 @@ export async function cancelBookingAsGuest(
   });
 
   const updated = await findBookingForGuest(booking.reference, today);
+  return updated
+    ? { ok: true, booking: updated }
+    : { ok: false, error: NOT_FOUND };
+}
+
+export async function updateDinnersAsGuest(
+  rawReference: string,
+  selectedDates: string[],
+  today: string = hotelToday(),
+): Promise<GuestBookingResult> {
+  const reference = normalizeReference(rawReference);
+  if (!reference) return { ok: false, error: NOT_FOUND };
+
+  const booking = await prisma.booking.findUnique({
+    where: { reference },
+    include: bookingDetails,
+  });
+  if (!booking) return { ok: false, error: NOT_FOUND };
+
+  const editableNights = toGuestView(booking, today)
+    .dinnerNights.filter((night) => night.editable)
+    .map((night) => night.date);
+
+  if (editableNights.length === 0) {
+    return {
+      ok: false,
+      error: "Dinner choices can no longer be changed for this booking.",
+    };
+  }
+
+  const wanted = editableNights.filter((date) => selectedDates.includes(date));
+
+  await prisma.$transaction([
+    prisma.bookingDinner.deleteMany({
+      where: {
+        bookingId: booking.id,
+        date: { in: editableNights.map(toDbDate) },
+      },
+    }),
+    prisma.bookingDinner.createMany({
+      data: wanted.map((date) => ({
+        bookingId: booking.id,
+        date: toDbDate(date),
+      })),
+    }),
+  ]);
+
+  const updated = await findBookingForGuest(reference, today);
   return updated
     ? { ok: true, booking: updated }
     : { ok: false, error: NOT_FOUND };

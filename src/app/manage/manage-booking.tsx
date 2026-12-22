@@ -47,6 +47,50 @@ export function ManageBooking() {
           <dd>{booking.maskedEmail}</dd>
         </dl>
 
+        {booking.status === "CONFIRMED" && (
+          <form action={formAction} className="mt-6">
+            <h2 className="font-medium">Dinner at the hotel</h2>
+            <p className="mt-1 text-sm text-gray-600">
+              Tick the nights you&apos;d like dinner for {booking.guests}{" "}
+              {booking.guests === 1 ? "guest" : "guests"}. Tonight&apos;s dinner
+              can&apos;t be changed.
+            </p>
+            <input type="hidden" name="reference" value={booking.reference} />
+            <ul className="mt-3 space-y-2">
+              {booking.dinnerNights.map((night) => (
+                <li key={night.date}>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      name="dinner"
+                      value={night.date}
+                      defaultChecked={night.dinner}
+                      disabled={!night.editable}
+                    />
+                    {night.date}
+                    {!night.editable && (
+                      <span className="text-gray-500">
+                        (can&apos;t be changed)
+                      </span>
+                    )}
+                  </label>
+                </li>
+              ))}
+            </ul>
+            {booking.dinnerNights.some((night) => night.editable) && (
+              <button
+                type="submit"
+                name="intent"
+                value="dinners"
+                disabled={pending}
+                className="mt-4 rounded bg-black px-4 py-2 text-white disabled:opacity-50"
+              >
+                {pending ? "Saving…" : "Save dinner choices"}
+              </button>
+            )}
+          </form>
+        )}
+
         {booking.canCancel && (
           <form
             action={formAction}
