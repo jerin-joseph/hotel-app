@@ -6,6 +6,7 @@ import {
   stayNights,
   canEditDinner,
   canReview,
+  canAdminCancel,
 } from "./booking-rules";
 
 const stay = { checkIn: "2027-01-10", checkOut: "2027-01-12" };
@@ -121,5 +122,31 @@ describe("canReview", () => {
     expect(canReview({ ...booking, status: "CANCELLED" }, "2027-01-12")).toBe(
       false,
     );
+  });
+});
+
+describe("canAdminCancel", () => {
+  const booking = {
+    checkIn: "2027-01-10",
+    checkOut: "2027-01-12",
+    status: "CONFIRMED" as const,
+  };
+
+  it("allows cancelling before the stay", () => {
+    expect(canAdminCancel(booking, "2027-01-05")).toBe(true);
+  });
+
+  it("allows cancelling during the stay, for example a no-show", () => {
+    expect(canAdminCancel(booking, "2027-01-10")).toBe(true);
+  });
+
+  it("does not allow cancelling a stay that has ended", () => {
+    expect(canAdminCancel(booking, "2027-01-12")).toBe(false);
+  });
+
+  it("does not allow cancelling twice", () => {
+    expect(
+      canAdminCancel({ ...booking, status: "CANCELLED" }, "2027-01-05"),
+    ).toBe(false);
   });
 });

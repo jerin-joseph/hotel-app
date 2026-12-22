@@ -58,3 +58,12 @@ export function canReview(
     booking.status === "CONFIRMED" && stayPhase(booking, today) === "completed"
   );
 }
+
+export function canAdminCancel(
+  booking: Stay & { status: BookingStatus },
+  today: string,
+): boolean {
+  return (
+    booking.status === "CONFIRMED" && stayPhase(booking, today) !== "completed"
+  );
+}
